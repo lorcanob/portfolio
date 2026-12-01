@@ -329,3 +329,10 @@ img.figure-img {
   max-width: 100%;
   height: auto;
 }
+
+// Licence credit under a third-party figure.
+.figure-credit {
+  margin: -0.5rem 0 1.5rem;
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color, #6c757d);
+}

@@ -1,0 +1,345 @@
+---
+title: "Eight eye diseases from one retinal photo"
+description: "A multi-label classifier for ODIR-5K fundus photographs, built around honest labels, patient-level splits, confidence intervals on every result and a test set protected from model selection."
+date: 2026-12-01
+categories: [Python, PyTorch, Computer Vision, Deep Learning, Statistics, Medical]
+image: images/thumbnail.webp
+image-alt: "A fundus photo with diabetic retinopathy beside the same photo with a Grad-CAM heatmap over the lesions"
+format:
+  html:
+    mermaid:
+      theme: neutral
+---
+
+[Local only]{.badge-status}
+
+::: {.content-hidden}
+TODO: repo link, only if github.com/lorcanob/ocular-dr is made public (it's private now).
+
+TODO: hardware the models were trained on (a run took about 1.5 hours).
+
+Every photo on this page is from Wikimedia Commons, not ODIR-5K, whose licence is still
+unconfirmed. Keep it that way, and keep the attributions under each figure. The listing
+thumbnail is the CC BY 4.0 diabetic retinopathy heatmap figure, credited on this page under
+"A check on photos from elsewhere".
+
+TODO: link the Gradio demo if it's ever deployed (it runs locally only for now).
+:::
+
+::: {.fact-strip}
+[6,969 fundus photos]{.fact} [8 labels per eye]{.fact} [Test macro AUROC 0.935]{.fact}
+[96 tests in CI]{.fact} [37 commits]{.fact}
+:::
+
+::: {.callout-warning}
+A research project, not a medical device. It hasn't been validated outside one dataset.
+:::
+
+## The problem
+
+A fundus photograph is a picture of the back of the eye: the retina, its blood vessels and
+the optic disc. Many diseases leave signs there, and one photo can show more than one. This
+project trains a model that looks at a single photo and gives a probability for each of
+eight labels from the [ODIR-5K](https://odir2019.grand-challenge.org/) dataset:
+
+| Code | Label | Test eyes |
+|---|---|---:|
+| N | Normal | 472 |
+| D | Diabetic retinopathy | 265 |
+| G | Glaucoma | 52 |
+| C | Cataract | 43 |
+| A | Age-related macular degeneration | 41 |
+| H | Hypertensive retinopathy | 28 |
+| M | Pathological myopia | 42 |
+| O | Other abnormality | 174 |
+
+It's multi-label, not multi-class: 498 eyes carry more than one label. And it's heavily
+imbalanced: about 2,150 normal training eyes against 135 with hypertensive retinopathy.
+
+ODIR-5K is 3,500 patients from hospitals in China, with a photo of each eye. Most of the
+work turned out to be in getting the labels, the splits and the evaluation right, and each
+of the pitfalls below would have quietly corrupted the results if missed.
+
+## Getting labels for each eye
+
+The dataset's label columns are per *patient*: a patient is marked "cataract" if either eye
+has it. Training on those would teach the model that a healthy left eye has the right
+eye's cataract. So I rebuilt labels for each eye from its free-text diagnostic keywords.
+
+Those strings are messy. Keywords are separated by a mix of ASCII and full-width commas
+(`，`, from a Chinese input method), with irregular spacing and spelling variants
+("suspicious"/"suspected", "optic disk"/"optic disc", "non proliferative"/"nonproliferative").
+The parser normalises the text, folds the variants to one spelling and maps every keyword
+to a label. It **fails on any keyword it doesn't recognise**, rather than quietly dropping
+it, so a new term can't slip through as "no disease":
+
+```python
+# Separators seen in the data (after NFKC folds full-width ，；→ ,;) plus the
+# ideographic comma, which NFKC leaves alone.
+_SEPARATORS = re.compile(r"[,;、]")
+```
+
+Some mappings follow the official grouping rather than intuition: drusen count as "other",
+not AMD; laser spots as "other", not diabetic retinopathy; a tessellated fundus as "other",
+not myopia.
+
+The check that the parser is right: combining the rebuilt eye labels back into patient
+labels reproduces the dataset's own patient columns **exactly, for all 3,500 patients**.
+
+31 of the 7,000 photos are excluded: no diagnostic keyword, no fundus in the image, a photo
+of the front of the eye, or an optic disc that can't be seen.
+
+## Splitting by patient
+
+Both eyes of a patient share genetics, age and camera, so they're far more alike than two
+eyes from different people. If one eye is in training and the other in test, the test
+score is flattering. So both eyes always go to the same split: 70/15/15 by patient,
+stratified on the patient's labels so rare diseases appear in every split.
+
+| Split | Patients | Eyes |
+|---|---:|---:|
+| Train | 2,433 | 4,847 |
+| Validation | 534 | 1,060 |
+| Test | 532 | 1,062 |
+
+## The pipeline
+
+```{mermaid}
+flowchart LR
+  A["Raw photo<br/>(100+ resolutions)"] --> B["Crop to the<br/>fundus field"]
+  B --> C["Pad to a centred<br/>square, resize"]
+  C --> D["Two ConvNeXt-Tiny models<br/>(+ flipped copy)"]
+  D --> E["Average: 8 probabilities<br/>(one per label)"]
+  E --> F["Per-eye metrics"]
+  E --> G["Combine both eyes<br/>→ ODIR patient score"]
+```
+
+**Preprocessing.** The photos range from about 250 to 5,184 pixels wide, with the circular
+field of view on a dark, noisy background, sometimes clipped at the top and bottom. Each
+one is cropped to the field's bounding box, padded to a centred square and resized, so the
+retina fills every input at the same scale. A few unusual photos (a white surround instead
+of black, for example) still defeat the crop.
+
+![A wide photo from another camera (left) and the square, centred crop the model sees (right).](images/preprocess-before-after.webp){fig-alt="Two copies of a healthy fundus photo: on the left a wide frame with black margins either side of the circular field, on the right the field cropped and centred in a square."}
+
+::: {.figure-credit}
+Photo: [healthy left eye of a myopic 23-year-old](https://commons.wikimedia.org/wiki/File:Fundus_photograph_of_a_healthy_left_eye_(OS)_from_a_myopic_Asian_male_patient._Age_23.png)
+by OptometrusPrime, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/);
+resized and cropped. This figure is shared under CC BY-SA 2.0.
+:::
+
+**Model.** ConvNeXt-Tiny (pretrained on ImageNet-22k) via `timm`, fine-tuned at 384×384
+with a sigmoid output per label, AdamW with warmup, and bf16 mixed precision.
+
+## Overfitting, and fixing it
+
+The first run trained for 25 epochs with light augmentation. Its validation score peaked
+at epoch 8 and then slid, while the training loss fell almost to zero: it was memorising
+the training photos.
+
+The second recipe added regularisation: stochastic depth (`drop_path 0.2`), stronger
+augmentation (zoom, shift, rotation, colour jitter), an exponential moving average of the
+weights, and early stopping after 6 epochs without improvement. It learned more slowly but
+kept improving until epoch 18, and finished higher and flatter.
+
+I also fine-tuned **RETFound**, a large vision transformer pretrained on about 900,000
+retinal photos. It should already know what a fundus looks like, but here it trailed both
+ConvNeXt models. As a frozen-feature linear probe it was no better than an ordinary
+ImageNet ViT of the same size either (validation 0.862 against 0.863).
+
+```{ojs}
+//| echo: false
+primary = "#2a6f97"
+baseline = [0.8437, 0.8757, 0.8975, 0.9021, 0.9170, 0.9156, 0.9191, 0.9198, 0.9084, 0.9121,
+  0.9130, 0.9125, 0.9100, 0.9065, 0.9040, 0.8982, 0.8991, 0.9013, 0.9007, 0.8990, 0.8994,
+  0.8992, 0.8982, 0.8981, 0.8982]
+regularised = [0.6288, 0.7738, 0.8205, 0.8450, 0.8636, 0.8782, 0.8894, 0.8970, 0.9043,
+  0.9097, 0.9143, 0.9174, 0.9199, 0.9220, 0.9237, 0.9247, 0.9246, 0.9248, 0.9248, 0.9246,
+  0.9246, 0.9244, 0.9241, 0.9237]
+retfound = [0.5943, 0.7066, 0.7635, 0.7992, 0.8271, 0.8445, 0.8576, 0.8666, 0.8731, 0.8771,
+  0.8801, 0.8822, 0.8829, 0.8839, 0.8838, 0.8841, 0.8840, 0.8841, 0.8838, 0.8830, 0.8820,
+  0.8810, 0.8806, 0.8795]
+runs = ["ConvNeXt baseline", "ConvNeXt regularised", "RETFound"]
+curves = [
+  ...baseline.map((v, i) => ({epoch: i + 1, auroc: v, run: runs[0]})),
+  ...regularised.map((v, i) => ({epoch: i + 1, auroc: v, run: runs[1]})),
+  ...retfound.map((v, i) => ({epoch: i + 1, auroc: v, run: runs[2]}))
+]
+best = [
+  {epoch: 8, auroc: 0.9198, run: runs[0]},
+  {epoch: 18, auroc: 0.9248, run: runs[1]},
+  {epoch: 16, auroc: 0.8841, run: runs[2]}
+]
+
+Plot.plot({
+  width,
+  height: 340,
+  x: {label: "Epoch →"},
+  y: {label: "↑ Validation macro AUROC", domain: [0.84, 0.93], grid: true},
+  color: {domain: runs, range: ["#999", primary, "#e15759"], legend: true},
+  caption: "Validation macro AUROC per epoch, without test-time augmentation. Dots mark the best epoch, which is the checkpoint kept.",
+  marks: [
+    Plot.line(curves, {x: "epoch", y: "auroc", stroke: "run", strokeWidth: 2.5, clip: true}),
+    Plot.dot(best, {x: "epoch", y: "auroc", fill: "run", r: 5})
+  ]
+})
+```
+
+Two other things didn't help. Bigger images (512 instead of 384 pixels) gave 0.913 against
+0.911 on the same short schedule: nothing meaningful, for almost twice the compute. And a
+12-epoch schedule was too short for the regularised recipe, which needs about 18 epochs to
+peak, so the default became 30 epochs with early stopping.
+
+## Measuring honestly
+
+With only 28 hypertensive eyes in the test set, a single AUROC number hides a lot of
+uncertainty. So evaluation always reports a **95% bootstrap confidence interval**, and it
+resamples *patients*, not eyes, because a patient's two eyes aren't independent.
+
+To compare two models, a **paired bootstrap** scores both on the same resampled patients
+and looks at the difference. That removes the luck of the draw that both models share, so
+a small but consistent gain can be told apart from noise. A change counts as real only
+when the interval for its difference excludes zero.
+
+The bootstrap only covers which patients happened to land in the test set, not the
+randomness of training itself. So I retrained both ConvNeXt recipes with a second random
+seed. The seed alone moves validation macro AUROC by about **±0.01**, and hypertensive
+retinopathy by about 0.03. Any difference smaller than that isn't worth reading into.
+
+## Choosing the final model without peeking
+
+During development I'd looked at test results many times. Picking the final model by its
+test score would inflate the headline number, so the choice was made on **validation
+only**:
+
+1. The rule (highest validation macro AUROC) was written down before the search.
+2. The ensemble tool got a `--select-on val` mode that reads validation probabilities and
+   never opens the test files.
+3. The choice was recorded, and the model frozen and tagged `model-v1`, before a single
+   final test run.
+
+![Ensemble candidates, scored on validation only. The two-ConvNeXt ensemble was chosen.](images/ensemble-candidates.webp){fig-alt="Dot plot of validation macro AUROC with 95% intervals for eight candidate models and ensembles. The base plus regularised ConvNeXt ensemble scores 0.929 and is highlighted; RETFound alone scores lowest at 0.884."}
+
+The plain average of the two ConvNeXt models, each with a horizontally flipped copy, won.
+Adding RETFound lowered macro AUROC and clearly hurt hypertensive retinopathy (−0.026,
+interval −0.054 to −0.005). Adding the second-seed copies gained 0.002, well inside the
+seed noise, so it wasn't worth doubling the inference cost.
+
+## Results
+
+On the held-out test set (532 patients, 1,062 eyes):
+
+| | Value | 95% CI |
+|---|---|---|
+| Macro AUROC, per eye | **0.935** | 0.921 to 0.947 |
+| ODIR-2019 score, 0.5 thresholds | 0.838 | 0.819 to 0.856 |
+| ODIR-2019 score, validation-tuned thresholds | 0.853 | |
+
+The ODIR score is the challenge's patient-level metric: the mean of kappa, F1 and AUC with
+both eyes combined.
+
+| Label | AUROC (95% CI) | F1 |
+|---|---|---:|
+| Pathological myopia | 0.998 (0.995 to 1.000) | 0.87 |
+| Cataract | 0.993 (0.986 to 0.998) | 0.81 |
+| AMD | 0.979 (0.961 to 0.992) | 0.62 |
+| Glaucoma | 0.970 (0.953 to 0.985) | 0.67 |
+| Diabetic retinopathy | 0.928 (0.907 to 0.947) | 0.78 |
+| Normal | 0.888 (0.867 to 0.909) | 0.79 |
+| Other | 0.875 (0.840 to 0.906) | 0.63 |
+| Hypertensive retinopathy | 0.845 (0.738 to 0.921) | 0.15 |
+
+![Test ROC curves for each label, with the number of positive eyes.](images/roc-curves.webp){fig-alt="Eight ROC curves, one per label. Myopia, cataract, AMD and glaucoma hug the top-left corner; hypertensive retinopathy's curve is the most stepped and lowest, from only 28 positive eyes."}
+
+Myopia and cataract are close to solved; both change the whole look of the photo.
+Hypertensive retinopathy is the weak point: subtle vessel changes, the fewest examples, and
+an interval 0.18 wide. Its AUROC says the model ranks these eyes above most others, but its
+F1 of 0.15 says no threshold turns that ranking into usable yes/no calls.
+
+Two caveats. This exact ensemble had been scored on test during development, before it was
+chosen, so these numbers are a held-out evaluation of a validation-selected model, not a
+never-seen test set. And they come from my own patient-level split of the ODIR training
+set, so they aren't directly comparable with the 2019 challenge leaderboard.
+
+## Does it look in the right place?
+
+[Grad-CAM](https://arxiv.org/abs/1610.02391) heatmaps show which parts of the photo drove a
+prediction. I averaged them over both ensemble members and checked 20 test eyes per label:
+
+- **Glaucoma:** the evidence sits on the optic disc in every case, which is where glaucoma
+  shows.
+- **Diabetic retinopathy:** scattered spots across the retina, often on visible
+  haemorrhages and exudates.
+- **Cataract:** diffuse, matching the overall haze a cataract causes.
+
+A few diabetic retinopathy and cataract maps also light up the edge of the fundus field, a
+reminder that heatmaps show where the evidence is, not why.
+
+## A check on photos from elsewhere
+
+Every number above comes from ODIR-5K. As a small check outside it, I ran the final model
+on four openly licensed fundus photos from Wikimedia Commons: other cameras, other
+patients, never used in training or selection.
+
+| Photo | Model's findings | p(normal) | p(diabetic retinopathy) |
+|---|---|---:|---:|
+| Diabetic retinopathy | **D** | 0.00 | 1.00 |
+| Healthy, myopic, left | N | 0.72 | 0.46 |
+| Healthy, myopic, right | N, **D** (false positive) | 0.71 | 0.58 |
+| Normal, left | N | 0.76 | 0.38 |
+
+The diabetic retinopathy photo is flagged with full confidence. The heatmap (right) has
+one hot spot beside the cluster of hard exudates above the macula and two below it. It
+doesn't cover every lesion, which is typical of Grad-CAM's coarse 12 × 12 grid.
+
+![Diabetic retinopathy: the photo (left) and the Grad-CAM heatmap of the evidence (right).](images/example-diabetic-retinopathy.webp){fig-alt="A fundus photo with small yellow exudates above the macula, shown twice; on the right copy, three heatmap spots sit near the exudates and below the macula."}
+
+::: {.figure-credit}
+Photo: [Fundus with diabetic retinopathy](https://commons.wikimedia.org/wiki/File:Fundus_-_diabetic_retinopathy.png)
+by Hao S, Liu C, Li N, et al., *PLoS One* 17(10): e0275983 (2022), Figure 1A,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); heatmap overlay added.
+:::
+
+The healthy eyes are all rated normal, but each also gets a diabetic retinopathy
+probability between 0.38 and 0.58, and one crosses the threshold. Its heatmap sits on the
+top edge of the fundus field, not on any lesion: the same edge artefact seen in the
+test-set review.
+
+![A false positive on a healthy eye: the heatmap sits on the edge of the field, not on a lesion.](images/example-healthy-myopic-right.webp){fig-alt="A healthy fundus photo shown twice; on the right copy, a single heatmap spot sits on the top edge of the circular field, away from the retina's features."}
+
+::: {.figure-credit}
+Photo: [healthy right eye of a myopic 23-year-old](https://commons.wikimedia.org/wiki/File:Fundus_photograph_of_a_healthy_right_eye_(OD)_from_a_myopic_Asian_male_patient._Age_23.png)
+by OptometrusPrime, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/);
+resized, heatmap overlay added. This figure is shared under CC BY-SA 2.0.
+:::
+
+Four photos prove nothing statistically, but they point one way: on unfamiliar cameras
+the model leans towards diabetic retinopathy, so a positive result needs the heatmap, and
+a person, to check it.
+
+## How it was built
+
+Test-driven, in small commits: 96 tests, run in CI on every push, covering the keyword
+parser, the splits, preprocessing, the metrics and bootstrap, training, ensembling and
+inference. One test checks that the inference code, starting from raw photos, reproduces
+the probabilities that were evaluated (to within 1e-4; the measured difference was 6e-8),
+which catches any mismatch between training and serving.
+
+Every stage is a command (`ocular-dr-labels`, `-splits`, `-train`, `-eval`, `-compare`,
+`-probe`, `-ensemble`, `-explain`, `-figures`), and every evaluation saves its validation
+and test probabilities, so any runs can be compared or combined without retraining.
+
+There's also a local Gradio demo with upload validation (size and pixel limits, full
+decoding before use), no logging of uploads, and a security review done before any
+deployment, plus a model card. Python with uv, a lockfile and a 7-day supply-chain time lock
+on new package versions; PyTorch and `timm`; scikit-learn for the metrics. The code is MIT-licensed.
+
+## Limitations
+
+- **One dataset, no external validation.** Chinese hospitals and a few camera models;
+  performance anywhere else is unknown, and the photos from elsewhere above suggest it
+  over-calls diabetic retinopathy on unfamiliar cameras.
+- **Weak labels.** They come from record keywords, including "suspected" findings, not from
+  grading by several experts. Diabetic retinopathy isn't graded by severity.
+- **Weak classes.** Hypertensive retinopathy is unreliable, and "other" is a mixed bag.
+- **No image-quality check.** Blurred or overexposed photos still get confident answers.
