@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-01">
+<meta name="description" content="A multi-label classifier for ODIR-5K fundus photographs, built around honest labels, patient-level splits, confidence intervals on every result and a test set protected from model selection.">
+
+<title>Eight eye diseases from one retinal photo – My Portfolio</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../images/favicon.png" rel="icon" type="image/png">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-b626d73c4c936ccc3cb08be7d45d1df6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-1ed5768d90d9e0d55870c095d2b82b53.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-50056d73d9a429d4ce4ce1527722759d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-1ed5768d90d9e0d55870c095d2b82b53.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script type="module" src="../../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<meta name="mermaid-theme" content="neutral">
+<script src="../../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+<meta property="og:title" content="Eight eye diseases from one retinal photo – My Portfolio">
+<meta property="og:description" content="A multi-label classifier for ODIR-5K fundus photographs, built around honest labels, patient-level splits, confidence intervals on every result and a test set protected from model selection.">
+<meta property="og:image" content="https://lorcanob.github.io/portfolio/projects/ocular-dr/images/thumbnail.webp">
+<meta property="og:site_name" content="My Portfolio">
+<meta property="og:image:alt" content="A fundus photo with diabetic retinopathy beside the same photo with a Grad-CAM heatmap over the lesions">
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">My Portfolio</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../projects.html"> 
+<span class="menu-text">Projects</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/lorcanob"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Eight eye diseases from one retinal photo</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">Python</div>
+    <div class="quarto-category">PyTorch</div>
+    <div class="quarto-category">Computer Vision</div>
+    <div class="quarto-category">Deep Learning</div>
+    <div class="quarto-category">Statistics</div>
+    <div class="quarto-category">Medical</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    A multi-label classifier for ODIR-5K fundus photographs, built around honest labels, patient-level splits, confidence intervals on every result and a test set protected from model selection.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 1, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><span class="badge-status">Local only</span></p>
+<div class="fact-strip">
+<p><span class="fact">6,969 fundus photos</span> <span class="fact">8 labels per eye</span> <span class="fact">Test macro AUROC 0.935</span> <span class="fact">96 tests in CI</span> <span class="fact">37 commits</span></p>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A research project, not a medical device. It hasn’t been validated outside one dataset.</p>
+</div>
+</div>
+<section id="the-problem" class="level2">
+<h2 class="anchored" data-anchor-id="the-problem">The problem</h2>
+<p>A fundus photograph is a picture of the back of the eye: the retina, its blood vessels and the optic disc. Many diseases leave signs there, and one photo can show more than one. This project trains a model that looks at a single photo and gives a probability for each of eight labels from the <a href="https://odir2019.grand-challenge.org/">ODIR-5K</a> dataset:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>Label</th>
+<th style="text-align: right;">Test eyes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>N</td>
+<td>Normal</td>
+<td style="text-align: right;">472</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>Diabetic retinopathy</td>
+<td style="text-align: right;">265</td>
+</tr>
+<tr class="odd">
+<td>G</td>
+<td>Glaucoma</td>
+<td style="text-align: right;">52</td>
+</tr>
+<tr class="even">
+<td>C</td>
+<td>Cataract</td>
+<td style="text-align: right;">43</td>
+</tr>
+<tr class="odd">
+<td>A</td>
+<td>Age-related macular degeneration</td>
+<td style="text-align: right;">41</td>
+</tr>
+<tr class="even">
+<td>H</td>
+<td>Hypertensive retinopathy</td>
+<td style="text-align: right;">28</td>
+</tr>
+<tr class="odd">
+<td>M</td>
+<td>Pathological myopia</td>
+<td style="text-align: right;">42</td>
+</tr>
+<tr class="even">
+<td>O</td>
+<td>Other abnormality</td>
+<td style="text-align: right;">174</td>
+</tr>
+</tbody>
+</table>
+<p>It’s multi-label, not multi-class: 498 eyes carry more than one label. And it’s heavily imbalanced: about 2,150 normal training eyes against 135 with hypertensive retinopathy.</p>
+<p>ODIR-5K is 3,500 patients from hospitals in China, with a photo of each eye. Most of the work turned out to be in getting the labels, the splits and the evaluation right, and each of the pitfalls below would have quietly corrupted the results if missed.</p>
+</section>
+<section id="getting-labels-for-each-eye" class="level2">
+<h2 class="anchored" data-anchor-id="getting-labels-for-each-eye">Getting labels for each eye</h2>
+<p>The dataset’s label columns are per <em>patient</em>: a patient is marked “cataract” if either eye has it. Training on those would teach the model that a healthy left eye has the right eye’s cataract. So I rebuilt labels for each eye from its free-text diagnostic keywords.</p>
+<p>Those strings are messy. Keywords are separated by a mix of ASCII and full-width commas (<code>，</code>, from a Chinese input method), with irregular spacing and spelling variants (“suspicious”/“suspected”, “optic disk”/“optic disc”, “non proliferative”/“nonproliferative”). The parser normalises the text, folds the variants to one spelling and maps every keyword to a label. It <strong>fails on any keyword it doesn’t recognise</strong>, rather than quietly dropping it, so a new term can’t slip through as “no disease”:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Separators seen in the data (after NFKC folds full-width ，；→ ,;) plus the</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># ideographic comma, which NFKC leaves alone.</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>_SEPARATORS <span class="op">=</span> re.<span class="bu">compile</span>(<span class="vs">r"</span><span class="pp">[,;、]</span><span class="vs">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Some mappings follow the official grouping rather than intuition: drusen count as “other”, not AMD; laser spots as “other”, not diabetic retinopathy; a tessellated fundus as “other”, not myopia.</p>
+<p>The check that the parser is right: combining the rebuilt eye labels back into patient labels reproduces the dataset’s own patient columns <strong>exactly, for all 3,500 patients</strong>.</p>
+<p>31 of the 7,000 photos are excluded: no diagnostic keyword, no fundus in the image, a photo of the front of the eye, or an optic disc that can’t be seen.</p>
+</section>
+<section id="splitting-by-patient" class="level2">
+<h2 class="anchored" data-anchor-id="splitting-by-patient">Splitting by patient</h2>
+<p>Both eyes of a patient share genetics, age and camera, so they’re far more alike than two eyes from different people. If one eye is in training and the other in test, the test score is flattering. So both eyes always go to the same split: 70/15/15 by patient, stratified on the patient’s labels so rare diseases appear in every split.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Split</th>
+<th style="text-align: right;">Patients</th>
+<th style="text-align: right;">Eyes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Train</td>
+<td style="text-align: right;">2,433</td>
+<td style="text-align: right;">4,847</td>
+</tr>
+<tr class="even">
+<td>Validation</td>
+<td style="text-align: right;">534</td>
+<td style="text-align: right;">1,060</td>
+</tr>
+<tr class="odd">
+<td>Test</td>
+<td style="text-align: right;">532</td>
+<td style="text-align: right;">1,062</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-pipeline" class="level2">
+<h2 class="anchored" data-anchor-id="the-pipeline">The pipeline</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+  A["Raw photo&lt;br/&gt;(100+ resolutions)"] --&gt; B["Crop to the&lt;br/&gt;fundus field"]
+  B --&gt; C["Pad to a centred&lt;br/&gt;square, resize"]
+  C --&gt; D["Two ConvNeXt-Tiny models&lt;br/&gt;(+ flipped copy)"]
+  D --&gt; E["Average: 8 probabilities&lt;br/&gt;(one per label)"]
+  E --&gt; F["Per-eye metrics"]
+  E --&gt; G["Combine both eyes&lt;br/&gt;→ ODIR patient score"]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>Preprocessing.</strong> The photos range from about 250 to 5,184 pixels wide, with the circular field of view on a dark, noisy background, sometimes clipped at the top and bottom. Each one is cropped to the field’s bounding box, padded to a centred square and resized, so the retina fills every input at the same scale. A few unusual photos (a white surround instead of black, for example) still defeat the crop.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/preprocess-before-after.webp" class="img-fluid figure-img" alt="Two copies of a healthy fundus photo: on the left a wide frame with black margins either side of the circular field, on the right the field cropped and centred in a square."></p>
+<figcaption>A wide photo from another camera (left) and the square, centred crop the model sees (right).</figcaption>
+</figure>
+</div>
+<div class="figure-credit">
+<p>Photo: <a href="https://commons.wikimedia.org/wiki/File:Fundus_photograph_of_a_healthy_left_eye_(OS)_from_a_myopic_Asian_male_patient._Age_23.png">healthy left eye of a myopic 23-year-old</a> by OptometrusPrime, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>; resized and cropped. This figure is shared under CC BY-SA 2.0.</p>
+</div>
+<p><strong>Model.</strong> ConvNeXt-Tiny (pretrained on ImageNet-22k) via <code>timm</code>, fine-tuned at 384×384 with a sigmoid output per label, AdamW with warmup, and bf16 mixed precision.</p>
+</section>
+<section id="overfitting-and-fixing-it" class="level2">
+<h2 class="anchored" data-anchor-id="overfitting-and-fixing-it">Overfitting, and fixing it</h2>
+<p>The first run trained for 25 epochs with light augmentation. Its validation score peaked at epoch 8 and then slid, while the training loss fell almost to zero: it was memorising the training photos.</p>
+<p>The second recipe added regularisation: stochastic depth (<code>drop_path 0.2</code>), stronger augmentation (zoom, shift, rotation, colour jitter), an exponential moving average of the weights, and early stopping after 6 epochs without improvement. It learned more slowly but kept improving until epoch 18, and finished higher and flatter.</p>
+<p>I also fine-tuned <strong>RETFound</strong>, a large vision transformer pretrained on about 900,000 retinal photos. It should already know what a fundus looks like, but here it trailed both ConvNeXt models. As a frozen-feature linear probe it was no better than an ordinary ImageNet ViT of the same size either (validation 0.862 against 0.863).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb2" data-startfrom="152" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 151;"><span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>primary <span class="op">=</span> <span class="st">"#2a6f97"</span></span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>baseline <span class="op">=</span> [<span class="fl">0.8437</span><span class="op">,</span> <span class="fl">0.8757</span><span class="op">,</span> <span class="fl">0.8975</span><span class="op">,</span> <span class="fl">0.9021</span><span class="op">,</span> <span class="fl">0.9170</span><span class="op">,</span> <span class="fl">0.9156</span><span class="op">,</span> <span class="fl">0.9191</span><span class="op">,</span> <span class="fl">0.9198</span><span class="op">,</span> <span class="fl">0.9084</span><span class="op">,</span> <span class="fl">0.9121</span><span class="op">,</span></span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.9130</span><span class="op">,</span> <span class="fl">0.9125</span><span class="op">,</span> <span class="fl">0.9100</span><span class="op">,</span> <span class="fl">0.9065</span><span class="op">,</span> <span class="fl">0.9040</span><span class="op">,</span> <span class="fl">0.8982</span><span class="op">,</span> <span class="fl">0.8991</span><span class="op">,</span> <span class="fl">0.9013</span><span class="op">,</span> <span class="fl">0.9007</span><span class="op">,</span> <span class="fl">0.8990</span><span class="op">,</span> <span class="fl">0.8994</span><span class="op">,</span></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.8992</span><span class="op">,</span> <span class="fl">0.8982</span><span class="op">,</span> <span class="fl">0.8981</span><span class="op">,</span> <span class="fl">0.8982</span>]</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>regularised <span class="op">=</span> [<span class="fl">0.6288</span><span class="op">,</span> <span class="fl">0.7738</span><span class="op">,</span> <span class="fl">0.8205</span><span class="op">,</span> <span class="fl">0.8450</span><span class="op">,</span> <span class="fl">0.8636</span><span class="op">,</span> <span class="fl">0.8782</span><span class="op">,</span> <span class="fl">0.8894</span><span class="op">,</span> <span class="fl">0.8970</span><span class="op">,</span> <span class="fl">0.9043</span><span class="op">,</span></span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.9097</span><span class="op">,</span> <span class="fl">0.9143</span><span class="op">,</span> <span class="fl">0.9174</span><span class="op">,</span> <span class="fl">0.9199</span><span class="op">,</span> <span class="fl">0.9220</span><span class="op">,</span> <span class="fl">0.9237</span><span class="op">,</span> <span class="fl">0.9247</span><span class="op">,</span> <span class="fl">0.9246</span><span class="op">,</span> <span class="fl">0.9248</span><span class="op">,</span> <span class="fl">0.9248</span><span class="op">,</span> <span class="fl">0.9246</span><span class="op">,</span></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.9246</span><span class="op">,</span> <span class="fl">0.9244</span><span class="op">,</span> <span class="fl">0.9241</span><span class="op">,</span> <span class="fl">0.9237</span>]</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>retfound <span class="op">=</span> [<span class="fl">0.5943</span><span class="op">,</span> <span class="fl">0.7066</span><span class="op">,</span> <span class="fl">0.7635</span><span class="op">,</span> <span class="fl">0.7992</span><span class="op">,</span> <span class="fl">0.8271</span><span class="op">,</span> <span class="fl">0.8445</span><span class="op">,</span> <span class="fl">0.8576</span><span class="op">,</span> <span class="fl">0.8666</span><span class="op">,</span> <span class="fl">0.8731</span><span class="op">,</span> <span class="fl">0.8771</span><span class="op">,</span></span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.8801</span><span class="op">,</span> <span class="fl">0.8822</span><span class="op">,</span> <span class="fl">0.8829</span><span class="op">,</span> <span class="fl">0.8839</span><span class="op">,</span> <span class="fl">0.8838</span><span class="op">,</span> <span class="fl">0.8841</span><span class="op">,</span> <span class="fl">0.8840</span><span class="op">,</span> <span class="fl">0.8841</span><span class="op">,</span> <span class="fl">0.8838</span><span class="op">,</span> <span class="fl">0.8830</span><span class="op">,</span> <span class="fl">0.8820</span><span class="op">,</span></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.8810</span><span class="op">,</span> <span class="fl">0.8806</span><span class="op">,</span> <span class="fl">0.8795</span>]</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>runs <span class="op">=</span> [<span class="st">"ConvNeXt baseline"</span><span class="op">,</span> <span class="st">"ConvNeXt regularised"</span><span class="op">,</span> <span class="st">"RETFound"</span>]</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>curves <span class="op">=</span> [</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>  <span class="op">...</span>baseline<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({<span class="dt">epoch</span><span class="op">:</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">auroc</span><span class="op">:</span> v<span class="op">,</span> <span class="dt">run</span><span class="op">:</span> runs[<span class="dv">0</span>]}))<span class="op">,</span></span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a>  <span class="op">...</span>regularised<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({<span class="dt">epoch</span><span class="op">:</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">auroc</span><span class="op">:</span> v<span class="op">,</span> <span class="dt">run</span><span class="op">:</span> runs[<span class="dv">1</span>]}))<span class="op">,</span></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>  <span class="op">...</span>retfound<span class="op">.</span><span class="fu">map</span>((v<span class="op">,</span> i) <span class="kw">=&gt;</span> ({<span class="dt">epoch</span><span class="op">:</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">auroc</span><span class="op">:</span> v<span class="op">,</span> <span class="dt">run</span><span class="op">:</span> runs[<span class="dv">2</span>]}))</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>best <span class="op">=</span> [</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>  {<span class="dt">epoch</span><span class="op">:</span> <span class="dv">8</span><span class="op">,</span> <span class="dt">auroc</span><span class="op">:</span> <span class="fl">0.9198</span><span class="op">,</span> <span class="dt">run</span><span class="op">:</span> runs[<span class="dv">0</span>]}<span class="op">,</span></span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>  {<span class="dt">epoch</span><span class="op">:</span> <span class="dv">18</span><span class="op">,</span> <span class="dt">auroc</span><span class="op">:</span> <span class="fl">0.9248</span><span class="op">,</span> <span class="dt">run</span><span class="op">:</span> runs[<span class="dv">1</span>]}<span class="op">,</span></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>  {<span class="dt">epoch</span><span class="op">:</span> <span class="dv">16</span><span class="op">,</span> <span class="dt">auroc</span><span class="op">:</span> <span class="fl">0.8841</span><span class="op">,</span> <span class="dt">run</span><span class="op">:</span> runs[<span class="dv">2</span>]}</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>  width<span class="op">,</span></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">340</span><span class="op">,</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Epoch →"</span>}<span class="op">,</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"↑ Validation macro AUROC"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="fl">0.84</span><span class="op">,</span> <span class="fl">0.93</span>]<span class="op">,</span> <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>  <span class="dt">color</span><span class="op">:</span> {<span class="dt">domain</span><span class="op">:</span> runs<span class="op">,</span> <span class="dt">range</span><span class="op">:</span> [<span class="st">"#999"</span><span class="op">,</span> primary<span class="op">,</span> <span class="st">"#e15759"</span>]<span class="op">,</span> <span class="dt">legend</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>  <span class="dt">caption</span><span class="op">:</span> <span class="st">"Validation macro AUROC per epoch, without test-time augmentation. Dots mark the best epoch, which is the checkpoint kept."</span><span class="op">,</span></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(curves<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"epoch"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"auroc"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"run"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="fl">2.5</span><span class="op">,</span> <span class="dt">clip</span><span class="op">:</span> <span class="kw">true</span>})<span class="op">,</span></span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(best<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"epoch"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"auroc"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"run"</span><span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">5</span>})</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-4" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-6" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-7" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-8" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>Two other things didn’t help. Bigger images (512 instead of 384 pixels) gave 0.913 against 0.911 on the same short schedule: nothing meaningful, for almost twice the compute. And a 12-epoch schedule was too short for the regularised recipe, which needs about 18 epochs to peak, so the default became 30 epochs with early stopping.</p>
+</section>
+<section id="measuring-honestly" class="level2">
+<h2 class="anchored" data-anchor-id="measuring-honestly">Measuring honestly</h2>
+<p>With only 28 hypertensive eyes in the test set, a single AUROC number hides a lot of uncertainty. So evaluation always reports a <strong>95% bootstrap confidence interval</strong>, and it resamples <em>patients</em>, not eyes, because a patient’s two eyes aren’t independent.</p>
+<p>To compare two models, a <strong>paired bootstrap</strong> scores both on the same resampled patients and looks at the difference. That removes the luck of the draw that both models share, so a small but consistent gain can be told apart from noise. A change counts as real only when the interval for its difference excludes zero.</p>
+<p>The bootstrap only covers which patients happened to land in the test set, not the randomness of training itself. So I retrained both ConvNeXt recipes with a second random seed. The seed alone moves validation macro AUROC by about <strong>±0.01</strong>, and hypertensive retinopathy by about 0.03. Any difference smaller than that isn’t worth reading into.</p>
+</section>
+<section id="choosing-the-final-model-without-peeking" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-the-final-model-without-peeking">Choosing the final model without peeking</h2>
+<p>During development I’d looked at test results many times. Picking the final model by its test score would inflate the headline number, so the choice was made on <strong>validation only</strong>:</p>
+<ol type="1">
+<li>The rule (highest validation macro AUROC) was written down before the search.</li>
+<li>The ensemble tool got a <code>--select-on val</code> mode that reads validation probabilities and never opens the test files.</li>
+<li>The choice was recorded, and the model frozen and tagged <code>model-v1</code>, before a single final test run.</li>
+</ol>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/ensemble-candidates.webp" class="img-fluid figure-img" alt="Dot plot of validation macro AUROC with 95% intervals for eight candidate models and ensembles. The base plus regularised ConvNeXt ensemble scores 0.929 and is highlighted; RETFound alone scores lowest at 0.884."></p>
+<figcaption>Ensemble candidates, scored on validation only. The two-ConvNeXt ensemble was chosen.</figcaption>
+</figure>
+</div>
+<p>The plain average of the two ConvNeXt models, each with a horizontally flipped copy, won. Adding RETFound lowered macro AUROC and clearly hurt hypertensive retinopathy (−0.026, interval −0.054 to −0.005). Adding the second-seed copies gained 0.002, well inside the seed noise, so it wasn’t worth doubling the inference cost.</p>
+</section>
+<section id="results" class="level2">
+<h2 class="anchored" data-anchor-id="results">Results</h2>
+<p>On the held-out test set (532 patients, 1,062 eyes):</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Value</th>
+<th>95% CI</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Macro AUROC, per eye</td>
+<td><strong>0.935</strong></td>
+<td>0.921 to 0.947</td>
+</tr>
+<tr class="even">
+<td>ODIR-2019 score, 0.5 thresholds</td>
+<td>0.838</td>
+<td>0.819 to 0.856</td>
+</tr>
+<tr class="odd">
+<td>ODIR-2019 score, validation-tuned thresholds</td>
+<td>0.853</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The ODIR score is the challenge’s patient-level metric: the mean of kappa, F1 and AUC with both eyes combined.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Label</th>
+<th>AUROC (95% CI)</th>
+<th style="text-align: right;">F1</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pathological myopia</td>
+<td>0.998 (0.995 to 1.000)</td>
+<td style="text-align: right;">0.87</td>
+</tr>
+<tr class="even">
+<td>Cataract</td>
+<td>0.993 (0.986 to 0.998)</td>
+<td style="text-align: right;">0.81</td>
+</tr>
+<tr class="odd">
+<td>AMD</td>
+<td>0.979 (0.961 to 0.992)</td>
+<td style="text-align: right;">0.62</td>
+</tr>
+<tr class="even">
+<td>Glaucoma</td>
+<td>0.970 (0.953 to 0.985)</td>
+<td style="text-align: right;">0.67</td>
+</tr>
+<tr class="odd">
+<td>Diabetic retinopathy</td>
+<td>0.928 (0.907 to 0.947)</td>
+<td style="text-align: right;">0.78</td>
+</tr>
+<tr class="even">
+<td>Normal</td>
+<td>0.888 (0.867 to 0.909)</td>
+<td style="text-align: right;">0.79</td>
+</tr>
+<tr class="odd">
+<td>Other</td>
+<td>0.875 (0.840 to 0.906)</td>
+<td style="text-align: right;">0.63</td>
+</tr>
+<tr class="even">
+<td>Hypertensive retinopathy</td>
+<td>0.845 (0.738 to 0.921)</td>
+<td style="text-align: right;">0.15</td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/roc-curves.webp" class="img-fluid figure-img" alt="Eight ROC curves, one per label. Myopia, cataract, AMD and glaucoma hug the top-left corner; hypertensive retinopathy's curve is the most stepped and lowest, from only 28 positive eyes."></p>
+<figcaption>Test ROC curves for each label, with the number of positive eyes.</figcaption>
+</figure>
+</div>
+<p>Myopia and cataract are close to solved; both change the whole look of the photo. Hypertensive retinopathy is the weak point: subtle vessel changes, the fewest examples, and an interval 0.18 wide. Its AUROC says the model ranks these eyes above most others, but its F1 of 0.15 says no threshold turns that ranking into usable yes/no calls.</p>
+<p>Two caveats. This exact ensemble had been scored on test during development, before it was chosen, so these numbers are a held-out evaluation of a validation-selected model, not a never-seen test set. And they come from my own patient-level split of the ODIR training set, so they aren’t directly comparable with the 2019 challenge leaderboard.</p>
+</section>
+<section id="does-it-look-in-the-right-place" class="level2">
+<h2 class="anchored" data-anchor-id="does-it-look-in-the-right-place">Does it look in the right place?</h2>
+<p><a href="https://arxiv.org/abs/1610.02391">Grad-CAM</a> heatmaps show which parts of the photo drove a prediction. I averaged them over both ensemble members and checked 20 test eyes per label:</p>
+<ul>
+<li><strong>Glaucoma:</strong> the evidence sits on the optic disc in every case, which is where glaucoma shows.</li>
+<li><strong>Diabetic retinopathy:</strong> scattered spots across the retina, often on visible haemorrhages and exudates.</li>
+<li><strong>Cataract:</strong> diffuse, matching the overall haze a cataract causes.</li>
+</ul>
+<p>A few diabetic retinopathy and cataract maps also light up the edge of the fundus field, a reminder that heatmaps show where the evidence is, not why.</p>
+</section>
+<section id="a-check-on-photos-from-elsewhere" class="level2">
+<h2 class="anchored" data-anchor-id="a-check-on-photos-from-elsewhere">A check on photos from elsewhere</h2>
+<p>Every number above comes from ODIR-5K. As a small check outside it, I ran the final model on four openly licensed fundus photos from Wikimedia Commons: other cameras, other patients, never used in training or selection.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Photo</th>
+<th>Model’s findings</th>
+<th style="text-align: right;">p(normal)</th>
+<th style="text-align: right;">p(diabetic retinopathy)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Diabetic retinopathy</td>
+<td><strong>D</strong></td>
+<td style="text-align: right;">0.00</td>
+<td style="text-align: right;">1.00</td>
+</tr>
+<tr class="even">
+<td>Healthy, myopic, left</td>
+<td>N</td>
+<td style="text-align: right;">0.72</td>
+<td style="text-align: right;">0.46</td>
+</tr>
+<tr class="odd">
+<td>Healthy, myopic, right</td>
+<td>N, <strong>D</strong> (false positive)</td>
+<td style="text-align: right;">0.71</td>
+<td style="text-align: right;">0.58</td>
+</tr>
+<tr class="even">
+<td>Normal, left</td>
+<td>N</td>
+<td style="text-align: right;">0.76</td>
+<td style="text-align: right;">0.38</td>
+</tr>
+</tbody>
+</table>
+<p>The diabetic retinopathy photo is flagged with full confidence. The heatmap (right) has one hot spot beside the cluster of hard exudates above the macula and two below it. It doesn’t cover every lesion, which is typical of Grad-CAM’s coarse 12 × 12 grid.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/example-diabetic-retinopathy.webp" class="img-fluid figure-img" alt="A fundus photo with small yellow exudates above the macula, shown twice; on the right copy, three heatmap spots sit near the exudates and below the macula."></p>
+<figcaption>Diabetic retinopathy: the photo (left) and the Grad-CAM heatmap of the evidence (right).</figcaption>
+</figure>
+</div>
+<div class="figure-credit">
+<p>Photo: <a href="https://commons.wikimedia.org/wiki/File:Fundus_-_diabetic_retinopathy.png">Fundus with diabetic retinopathy</a> by Hao S, Liu C, Li N, et al., <em>PLoS One</em> 17(10): e0275983 (2022), Figure 1A, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; heatmap overlay added.</p>
+</div>
+<p>The healthy eyes are all rated normal, but each also gets a diabetic retinopathy probability between 0.38 and 0.58, and one crosses the threshold. Its heatmap sits on the top edge of the fundus field, not on any lesion: the same edge artefact seen in the test-set review.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/example-healthy-myopic-right.webp" class="img-fluid figure-img" alt="A healthy fundus photo shown twice; on the right copy, a single heatmap spot sits on the top edge of the circular field, away from the retina's features."></p>
+<figcaption>A false positive on a healthy eye: the heatmap sits on the edge of the field, not on a lesion.</figcaption>
+</figure>
+</div>
+<div class="figure-credit">
+<p>Photo: <a href="https://commons.wikimedia.org/wiki/File:Fundus_photograph_of_a_healthy_right_eye_(OD)_from_a_myopic_Asian_male_patient._Age_23.png">healthy right eye of a myopic 23-year-old</a> by OptometrusPrime, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>; resized, heatmap overlay added. This figure is shared under CC BY-SA 2.0.</p>
+</div>
+<p>Four photos prove nothing statistically, but they point one way: on unfamiliar cameras the model leans towards diabetic retinopathy, so a positive result needs the heatmap, and a person, to check it.</p>
+</section>
+<section id="how-it-was-built" class="level2">
+<h2 class="anchored" data-anchor-id="how-it-was-built">How it was built</h2>
+<p>Test-driven, in small commits: 96 tests, run in CI on every push, covering the keyword parser, the splits, preprocessing, the metrics and bootstrap, training, ensembling and inference. One test checks that the inference code, starting from raw photos, reproduces the probabilities that were evaluated (to within 1e-4; the measured difference was 6e-8), which catches any mismatch between training and serving.</p>
+<p>Every stage is a command (<code>ocular-dr-labels</code>, <code>-splits</code>, <code>-train</code>, <code>-eval</code>, <code>-compare</code>, <code>-probe</code>, <code>-ensemble</code>, <code>-explain</code>, <code>-figures</code>), and every evaluation saves its validation and test probabilities, so any runs can be compared or combined without retraining.</p>
+<p>There’s also a local Gradio demo with upload validation (size and pixel limits, full decoding before use), no logging of uploads, and a security review done before any deployment, plus a model card. Python with uv, a lockfile and a 7-day supply-chain time lock on new package versions; PyTorch and <code>timm</code>; scikit-learn for the metrics. The code is MIT-licensed.</p>
+</section>
+<section id="limitations" class="level2">
+<h2 class="anchored" data-anchor-id="limitations">Limitations</h2>
+<ul>
+<li><strong>One dataset, no external validation.</strong> Chinese hospitals and a few camera models; performance anywhere else is unknown, and the photos from elsewhere above suggest it over-calls diabetic retinopathy on unfamiliar cameras.</li>
+<li><strong>Weak labels.</strong> They come from record keywords, including “suspected” findings, not from grading by several experts. Diabetic retinopathy isn’t graded by severity.</li>
+<li><strong>Weak classes.</strong> Hypertensive retinopathy is unreliable, and “other” is a mixed bag.</li>
+<li><strong>No image-quality check.</strong> Blurred or overexposed photos still get confident answers.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InByaW1hcnkgPSBcIiMyYTZmOTdcIlxuYmFzZWxpbmUgPSBbMC44NDM3LCAwLjg3NTcsIDAuODk3NSwgMC45MDIxLCAwLjkxNzAsIDAuOTE1NiwgMC45MTkxLCAwLjkxOTgsIDAuOTA4NCwgMC45MTIxLFxuICAwLjkxMzAsIDAuOTEyNSwgMC45MTAwLCAwLjkwNjUsIDAuOTA0MCwgMC44OTgyLCAwLjg5OTEsIDAuOTAxMywgMC45MDA3LCAwLjg5OTAsIDAuODk5NCxcbiAgMC44OTkyLCAwLjg5ODIsIDAuODk4MSwgMC44OTgyXVxucmVndWxhcmlzZWQgPSBbMC42Mjg4LCAwLjc3MzgsIDAuODIwNSwgMC44NDUwLCAwLjg2MzYsIDAuODc4MiwgMC44ODk0LCAwLjg5NzAsIDAuOTA0MyxcbiAgMC45MDk3LCAwLjkxNDMsIDAuOTE3NCwgMC45MTk5LCAwLjkyMjAsIDAuOTIzNywgMC45MjQ3LCAwLjkyNDYsIDAuOTI0OCwgMC45MjQ4LCAwLjkyNDYsXG4gIDAuOTI0NiwgMC45MjQ0LCAwLjkyNDEsIDAuOTIzN11cbnJldGZvdW5kID0gWzAuNTk0MywgMC43MDY2LCAwLjc2MzUsIDAuNzk5MiwgMC44MjcxLCAwLjg0NDUsIDAuODU3NiwgMC44NjY2LCAwLjg3MzEsIDAuODc3MSxcbiAgMC44ODAxLCAwLjg4MjIsIDAuODgyOSwgMC44ODM5LCAwLjg4MzgsIDAuODg0MSwgMC44ODQwLCAwLjg4NDEsIDAuODgzOCwgMC44ODMwLCAwLjg4MjAsXG4gIDAuODgxMCwgMC44ODA2LCAwLjg3OTVdXG5ydW5zID0gW1wiQ29udk5lWHQgYmFzZWxpbmVcIiwgXCJDb252TmVYdCByZWd1bGFyaXNlZFwiLCBcIlJFVEZvdW5kXCJdXG5jdXJ2ZXMgPSBbXG4gIC4uLmJhc2VsaW5lLm1hcCgodiwgaSkgPT4gKHtlcG9jaDogaSArIDEsIGF1cm9jOiB2LCBydW46IHJ1bnNbMF19KSksXG4gIC4uLnJlZ3VsYXJpc2VkLm1hcCgodiwgaSkgPT4gKHtlcG9jaDogaSArIDEsIGF1cm9jOiB2LCBydW46IHJ1bnNbMV19KSksXG4gIC4uLnJldGZvdW5kLm1hcCgodiwgaSkgPT4gKHtlcG9jaDogaSArIDEsIGF1cm9jOiB2LCBydW46IHJ1bnNbMl19KSlcbl1cbmJlc3QgPSBbXG4gIHtlcG9jaDogOCwgYXVyb2M6IDAuOTE5OCwgcnVuOiBydW5zWzBdfSxcbiAge2Vwb2NoOiAxOCwgYXVyb2M6IDAuOTI0OCwgcnVuOiBydW5zWzFdfSxcbiAge2Vwb2NoOiAxNiwgYXVyb2M6IDAuODg0MSwgcnVuOiBydW5zWzJdfVxuXVxuXG5QbG90LnBsb3Qoe1xuICB3aWR0aCxcbiAgaGVpZ2h0OiAzNDAsXG4gIHg6IHtsYWJlbDogXCJFcG9jaCDihpJcIn0sXG4gIHk6IHtsYWJlbDogXCLihpEgVmFsaWRhdGlvbiBtYWNybyBBVVJPQ1wiLCBkb21haW46IFswLjg0LCAwLjkzXSwgZ3JpZDogdHJ1ZX0sXG4gIGNvbG9yOiB7ZG9tYWluOiBydW5zLCByYW5nZTogW1wiIzk5OVwiLCBwcmltYXJ5LCBcIiNlMTU3NTlcIl0sIGxlZ2VuZDogdHJ1ZX0sXG4gIGNhcHRpb246IFwiVmFsaWRhdGlvbiBtYWNybyBBVVJPQyBwZXIgZXBvY2gsIHdpdGhvdXQgdGVzdC10aW1lIGF1Z21lbnRhdGlvbi4gRG90cyBtYXJrIHRoZSBiZXN0IGVwb2NoLCB3aGljaCBpcyB0aGUgY2hlY2twb2ludCBrZXB0LlwiLFxuICBtYXJrczogW1xuICAgIFBsb3QubGluZShjdXJ2ZXMsIHt4OiBcImVwb2NoXCIsIHk6IFwiYXVyb2NcIiwgc3Ryb2tlOiBcInJ1blwiLCBzdHJva2VXaWR0aDogMi41LCBjbGlwOiB0cnVlfSksXG4gICAgUGxvdC5kb3QoYmVzdCwge3g6IFwiZXBvY2hcIiwgeTogXCJhdXJvY1wiLCBmaWxsOiBcInJ1blwiLCByOiA1fSlcbiAgXVxufSlcbiJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../projects/ocular-dr";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "../..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/lorcanob\.github\.io\/portfolio\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>© 2026, Lorcan Odufuwa-Bolger</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

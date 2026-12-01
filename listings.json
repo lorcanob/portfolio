@@ -1,7 +1,8 @@
 [
   {
-    "listing": "/index.html",
+    "listing": "/projects.html",
     "items": [
+      "/projects/ocular-dr/index.html",
       "/projects/japanese-pdf-reader/index.html",
       "/projects/voice-commander/index.html",
       "/projects/atropine-pupil/index.html",
@@ -10,8 +11,9 @@
     ]
   },
   {
-    "listing": "/projects.html",
+    "listing": "/index.html",
     "items": [
+      "/projects/ocular-dr/index.html",
       "/projects/japanese-pdf-reader/index.html",
       "/projects/voice-commander/index.html",
       "/projects/atropine-pupil/index.html",
